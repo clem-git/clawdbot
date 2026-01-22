@@ -340,17 +340,32 @@ export function resolveModelSelectionFromDirective(params: {
     }
 
     if (resolved.selection) {
-      const suggestion = `${resolved.selection.provider}/${resolved.selection.model}`;
-      return {
-        errorText: [
-          `Unrecognized model: ${raw}`,
-          "",
-          `Did you mean: ${suggestion}`,
-          `Try: /model ${suggestion}`,
-          "",
-          "Browse: /models or /models <provider>",
-        ].join("\n"),
-      };
+      const selection = resolved.selection;
+      const selectionModel = selection.model.toLowerCase();
+      const selectionAlias = selection.alias?.toLowerCase();
+      const rawLower = raw.toLowerCase();
+      const hasSlash = rawLower.includes("/");
+      const fragment = hasSlash ? rawLower.slice(rawLower.indexOf("/") + 1).trim() : rawLower;
+      const isPrefix =
+        fragment &&
+        (selectionModel.startsWith(fragment) ||
+          (selectionAlias ? selectionAlias.startsWith(fragment) : false));
+
+      if (isPrefix) {
+        modelSelection = selection;
+      } else {
+        const suggestion = `${selection.provider}/${selection.model}`;
+        return {
+          errorText: [
+            `Unrecognized model: ${raw}`,
+            "",
+            `Did you mean: ${suggestion}`,
+            `Try: /model ${suggestion}`,
+            "",
+            "Browse: /models or /models <provider>",
+          ].join("\n"),
+        };
+      }
     }
   }
 
