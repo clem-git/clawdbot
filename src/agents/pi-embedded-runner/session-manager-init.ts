@@ -43,7 +43,14 @@ export async function prepareSessionManagerForRun(params: {
 
   if (params.hadSessionFile && header && !hasAssistant) {
     // Reset file so the first assistant flush includes header+user+assistant in order.
-    await fs.writeFile(params.sessionFile, "", "utf-8");
+    // FIX: Write header immediately instead of truncating to empty string.
+    // This ensures the file has a valid structure even if assistant never arrives
+    // (e.g., process crash, timeout, or run with only tool calls).
+    // Note: SessionManager will write header again when flushing, causing a duplicate,
+    // but loadEntriesFromFile reads lines[0] as header and skips malformed entries,
+    // so duplicate headers are harmlessly ignored.
+    const headerJson = JSON.stringify(header);
+    await fs.writeFile(params.sessionFile, headerJson + "\n", "utf-8");
     sm.fileEntries = [header];
     sm.byId?.clear?.();
     sm.labelsById?.clear?.();
